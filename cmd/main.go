@@ -18,7 +18,6 @@ func main() {
 	log.SetPrefix("job-queue: ")
 	log.SetFlags(0)
 
-	// Initialize logger
 	if err := logger.Init(); err != nil {
 		log.Fatal(err)
 	}
@@ -28,8 +27,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	fmt.Println(cfg)
 
 	s := server.NewServer(cfg)
 
