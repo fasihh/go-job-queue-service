@@ -1,7 +1,6 @@
 package job
 
 import (
-	"context"
 	"errors"
 	"example/job-queue/internal/logger"
 	"math/rand"
@@ -12,19 +11,13 @@ type JobQueue struct {
 	workers  uint
 	jobChan  chan *Job
 	quitChan chan struct{}
-	ctx      context.Context
-	cancel   context.CancelFunc
 }
 
 func NewJobQueue(workers uint, buffer uint) *JobQueue {
-	ctx, cancel := context.WithCancel(context.Background())
-
 	return &JobQueue{
 		workers:  workers,
 		jobChan:  make(chan *Job, buffer),
 		quitChan: make(chan struct{}),
-		ctx:      ctx,
-		cancel:   cancel,
 	}
 }
 
@@ -39,14 +32,14 @@ func (q *JobQueue) Start() {
 }
 
 func (q *JobQueue) Shutdown() {
-	q.cancel()
+	q.quitChan <- struct{}{}
 	close(q.quitChan)
 }
 
 func (q *JobQueue) worker() {
 	for {
 		select {
-		case <-q.ctx.Done():
+		case <-q.quitChan:
 			return
 
 		case j := <-q.jobChan:
