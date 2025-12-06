@@ -3,10 +3,9 @@ package job
 import (
 	"context"
 	"errors"
+	"example/job-queue/internal/logger"
 	"math/rand"
 	"time"
-
-	"go.uber.org/zap"
 )
 
 type JobQueue struct {
@@ -15,10 +14,9 @@ type JobQueue struct {
 	quitChan chan struct{}
 	ctx      context.Context
 	cancel   context.CancelFunc
-	logger   *zap.Logger
 }
 
-func NewJobQueue(workers uint, buffer uint, logger *zap.Logger) *JobQueue {
+func NewJobQueue(workers uint, buffer uint) *JobQueue {
 	ctx, cancel := context.WithCancel(context.Background())
 
 	return &JobQueue{
@@ -27,7 +25,6 @@ func NewJobQueue(workers uint, buffer uint, logger *zap.Logger) *JobQueue {
 		quitChan: make(chan struct{}),
 		ctx:      ctx,
 		cancel:   cancel,
-		logger:   logger,
 	}
 }
 
@@ -60,7 +57,7 @@ func (q *JobQueue) worker() {
 
 func (q *JobQueue) process(j *Job) {
 	j.MarkProcessing()
-	LogJobProcessing(q.logger, j)
+	LogJobProcessing(logger.Logger, j)
 
 	randTime := rand.Int31() % 1000
 	switch j.Type {
@@ -74,12 +71,12 @@ func (q *JobQueue) process(j *Job) {
 	if randErr < 2 {
 		if j.AttemptsMade >= j.MaxAttempts {
 			j.MarkFailed(errors.New("failed to complete job after max tries"))
-			LogJobFailed(q.logger, j)
+			LogJobFailed(logger.Logger, j)
 			return
 		}
 
 		j.MarkRetry(errors.New("failed to complete job, retrying"))
-		LogJobRetry(q.logger, j)
+		LogJobRetry(logger.Logger, j)
 		go func(j *Job) {
 			time.Sleep(2 * time.Second)
 			q.Enqueue(j)
@@ -89,5 +86,5 @@ func (q *JobQueue) process(j *Job) {
 	}
 
 	j.MarkCompleted()
-	LogJobCompleted(q.logger, j)
+	LogJobCompleted(logger.Logger, j)
 }

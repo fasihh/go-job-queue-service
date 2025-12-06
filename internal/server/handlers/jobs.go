@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"example/job-queue/internal/job"
+	"example/job-queue/internal/logger"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -40,8 +41,7 @@ func CreateJob(deps HandlerDeps) gin.HandlerFunc {
 		store := deps.GetStore()
 		store.Add(j)
 
-		logger := deps.GetLogger()
-		job.LogJobCreated(logger, j)
+		job.LogJobCreated(logger.Logger, j)
 
 		queue := deps.GetQueue()
 		queue.Enqueue(j)
