@@ -28,7 +28,10 @@ func main() {
 		log.Fatal(err)
 	}
 
-	s := server.NewServer(cfg)
+	s, err := server.NewServer(cfg)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
