@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"example/job-queue/internal/job"
-	"example/job-queue/internal/logger"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -11,8 +10,8 @@ import (
 func CreateJob(deps HandlerDeps) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		var req struct {
-			Type        job.JobType `json:"type" binding:"required"`
-			MaxAttempts uint        `json:"max_attempts"`
+			Payload     [4]float32 `json:"payload" binding:"required"`
+			MaxAttempts uint       `json:"max_attempts"`
 		}
 
 		if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -23,19 +22,11 @@ func CreateJob(deps HandlerDeps) gin.HandlerFunc {
 			return
 		}
 
-		if !job.IsValidJobType(req.Type) {
-			ctx.JSON(
-				http.StatusBadRequest,
-				gin.H{"error": "Invalid type"},
-			)
-			return
-		}
-
 		var j *job.Job
 		if req.MaxAttempts == 0 {
-			j = job.NewJob(req.Type, deps.GetConfig())
+			j = job.NewJob(req.Payload, deps.GetConfig())
 		} else {
-			j = job.NewJobWithMaxAttempts(req.Type, req.MaxAttempts)
+			j = job.NewJobWithMaxAttempts(req.Payload, req.MaxAttempts)
 		}
 
 		store := deps.GetStore()
@@ -47,7 +38,7 @@ func CreateJob(deps HandlerDeps) gin.HandlerFunc {
 			return
 		}
 
-		job.LogJobCreated(logger.Logger, j)
+		job.LogJobCreated(j)
 
 		queue := deps.GetQueue()
 		queue.Enqueue(j)
@@ -89,6 +80,7 @@ func GetJobByID(deps HandlerDeps) gin.HandlerFunc {
 			gin.H{
 				"message": "success",
 				"job":     *job,
+				"delta":   job.UpdatedAt.Sub(job.UpdatedAt).Seconds(),
 			},
 		)
 	}
@@ -124,6 +116,7 @@ func GetAllJobs(deps HandlerDeps) gin.HandlerFunc {
 			http.StatusOK,
 			gin.H{
 				"message": "success",
+				"length":  len(filteredJobs),
 				"jobs":    filteredJobs,
 			},
 		)
