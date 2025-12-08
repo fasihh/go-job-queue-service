@@ -39,7 +39,13 @@ func CreateJob(deps HandlerDeps) gin.HandlerFunc {
 		}
 
 		store := deps.GetStore()
-		store.Add(j)
+		if err := store.Set(j); err != nil {
+			ctx.JSON(
+				http.StatusInternalServerError,
+				gin.H{"error": err.Error()},
+			)
+			return
+		}
 
 		job.LogJobCreated(logger.Logger, j)
 
@@ -61,9 +67,16 @@ func GetJobByID(deps HandlerDeps) gin.HandlerFunc {
 		id := ctx.Param("id")
 
 		store := deps.GetStore()
-		job := store.Get(job.UUID(id))
+		job, ok, err := store.Get(job.UUID(id))
+		if err != nil {
+			ctx.JSON(
+				http.StatusInternalServerError,
+				gin.H{"error": err.Error()},
+			)
+			return
+		}
 
-		if job == nil {
+		if !ok {
 			ctx.JSON(
 				http.StatusNotFound,
 				gin.H{"error": "Job by this ID does not exist"},
