@@ -10,7 +10,7 @@ import (
 func LogJobCreated(j *Job) {
 	logger.Logger.Info("Job created",
 		zap.String("id", string(j.ID)),
-		zap.String("type", string(j.Type)),
+		zap.Any("payload", j.Payload),
 		zap.Uint("max_attempts", j.MaxAttempts),
 		zap.String("status", string(j.Status)),
 	)
@@ -19,14 +19,14 @@ func LogJobCreated(j *Job) {
 func LogJobProcessing(workerId uint, j *Job) {
 	logger.Logger.Info(fmt.Sprintf("Job processing by worker %v", workerId),
 		zap.String("id", string(j.ID)),
-		zap.String("type", string(j.Type)),
+		zap.Any("payload", j.Payload),
 	)
 }
 
 func LogJobCompleted(workerId uint, j *Job) {
 	logger.Logger.Info(fmt.Sprintf("Job completed by worker %v", workerId),
 		zap.String("id", string(j.ID)),
-		zap.String("type", string(j.Type)),
+		zap.Any("payload", j.Payload),
 		zap.Uint("attempts", j.AttemptsMade),
 	)
 }
@@ -34,7 +34,7 @@ func LogJobCompleted(workerId uint, j *Job) {
 func LogJobFailed(workerId uint, j *Job) {
 	logger.Logger.Error(fmt.Sprintf("Job failed by worker %v", workerId),
 		zap.String("id", string(j.ID)),
-		zap.String("type", string(j.Type)),
+		zap.Any("payload", j.Payload),
 		zap.Uint("attempts", j.AttemptsMade),
 		zap.Uint("max_attempts", j.MaxAttempts),
 		zap.String("error", j.LastError),
@@ -44,7 +44,7 @@ func LogJobFailed(workerId uint, j *Job) {
 func LogJobRetry(workerId uint, j *Job) {
 	logger.Logger.Warn(fmt.Sprintf("Job retrying by worker %v", workerId),
 		zap.String("id", string(j.ID)),
-		zap.String("type", string(j.Type)),
+		zap.Any("payload", j.Payload),
 		zap.Uint("attempts", j.AttemptsMade),
 		zap.Uint("max_attempts", j.MaxAttempts),
 		zap.String("error", j.LastError),
