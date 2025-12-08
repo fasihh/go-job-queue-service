@@ -56,6 +56,10 @@ func IsValidJobType(jobType JobType) bool {
 	return map[JobType]bool{Email: true, Image: true}[jobType]
 }
 
+func IsValidJobStatus(jobStatus JobStatus) bool {
+	return map[JobStatus]bool{Completed: true, Pending: true, Failed: true, Processing: true}[jobStatus]
+}
+
 func (j *Job) MarkProcessing() {
 	j.Status = Processing
 	j.UpdatedAt = time.Now()
