@@ -15,7 +15,7 @@ type FilePersistence struct {
 	path      string
 	mu        sync.RWMutex
 	codec     Codec
-	jobs      map[job.UUID]*job.Job
+	jobs      map[job.UUID]job.Job
 	quitChan  chan struct{}
 	closeOnce sync.Once
 }
@@ -37,20 +37,20 @@ func NewFilePersistence(path string, codec Codec) (*FilePersistence, error) {
 }
 
 type jsonFile struct {
-	Jobs map[job.UUID]*job.Job `json:"jobs"`
+	Jobs map[job.UUID]job.Job `json:"jobs"`
 }
 
-func (fp *FilePersistence) loadJobs() (map[job.UUID]*job.Job, error) {
+func (fp *FilePersistence) loadJobs() (map[job.UUID]job.Job, error) {
 	content, err := os.ReadFile(fp.path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return map[job.UUID]*job.Job{}, nil
+			return map[job.UUID]job.Job{}, nil
 		}
 		return nil, err
 	}
 
 	if len(content) == 0 {
-		return map[job.UUID]*job.Job{}, nil
+		return map[job.UUID]job.Job{}, nil
 	}
 
 	var jsonData jsonFile
@@ -59,12 +59,12 @@ func (fp *FilePersistence) loadJobs() (map[job.UUID]*job.Job, error) {
 	}
 
 	if jsonData.Jobs == nil {
-		jsonData.Jobs = map[job.UUID]*job.Job{}
+		jsonData.Jobs = map[job.UUID]job.Job{}
 	}
 	return jsonData.Jobs, nil
 }
 
-func (fp *FilePersistence) saveJobs(jobMap map[job.UUID]*job.Job) error {
+func (fp *FilePersistence) saveJobs(jobMap map[job.UUID]job.Job) error {
 	jsonData := jsonFile{Jobs: jobMap}
 
 	content, err := fp.codec.Marshal(jsonData)
@@ -130,8 +130,9 @@ func (fp *FilePersistence) LoadAll() ([]*job.Job, error) {
 	defer fp.mu.RUnlock()
 
 	jobs := make([]*job.Job, 0, len(fp.jobs))
-	for _, j := range fp.jobs {
-		jobs = append(jobs, j)
+	for id := range fp.jobs {
+		j := fp.jobs[id]
+		jobs = append(jobs, &j)
 	}
 	return jobs, nil
 }
@@ -144,13 +145,13 @@ func (fp *FilePersistence) Load(id job.UUID) (*job.Job, bool, error) {
 	if !ok {
 		return nil, false, nil
 	}
-	return j, true, nil
+	return &j, true, nil
 }
 
 func (fp *FilePersistence) Save(job *job.Job) error {
 	fp.mu.Lock()
 	defer fp.mu.Unlock()
-	fp.jobs[job.ID] = job
+	fp.jobs[job.ID] = *job
 	return nil
 }
 
