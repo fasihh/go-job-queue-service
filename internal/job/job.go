@@ -60,6 +60,11 @@ func IsValidJobStatus(jobStatus JobStatus) bool {
 	return map[JobStatus]bool{Completed: true, Pending: true, Failed: true, Processing: true}[jobStatus]
 }
 
+func (j *Job) MarkPending() {
+	j.Status = Pending
+	j.UpdatedAt = time.Now()
+}
+
 func (j *Job) MarkProcessing() {
 	j.Status = Processing
 	j.UpdatedAt = time.Now()
