@@ -25,11 +25,13 @@ func NewServer(cfg *config.Config) (*Server, error) {
 		return nil, err
 	}
 
+	jq := queue.NewJobQueue(cfg, js)
+
 	s := &Server{
 		Config: cfg,
 		Router: gin.Default(),
 		Store:  js,
-		Queue:  queue.NewJobQueue(cfg.WorkerCount, cfg.QueueBuffer),
+		Queue:  jq,
 	}
 	s.registerRoutes()
 	return s, nil
@@ -41,10 +43,13 @@ func (s *Server) registerRoutes() {
 	s.Router.GET("jobs/:id", handlers.GetJobByID(s))
 }
 
-func (s *Server) Start(port string) {
+func (s *Server) Start(port string) error {
 	address := fmt.Sprintf("localhost:%v", port)
-	s.Queue.Start()
-	s.Router.Run(address)
+	err := s.Queue.Start()
+	if err != nil {
+		return err
+	}
+	return s.Router.Run(address)
 }
 
 func (s *Server) Shutdown() {
