@@ -10,7 +10,7 @@ import (
 type Config struct {
 	WorkerCount    uint `yaml:"worker_count"`
 	MaxAttempts    uint `yaml:"max_attempts"`
-	TimeoutSeconds uint `yaml:"timeout_second"`
+	TimeoutSeconds uint `yaml:"timeout_seconds"`
 	QueueBuffer    uint `yaml:"buffer_size"`
 }
 
