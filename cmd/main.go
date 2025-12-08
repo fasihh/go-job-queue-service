@@ -41,7 +41,9 @@ func main() {
 		if port == "" {
 			port = "8080"
 		}
-		s.Start(port)
+		if err := s.Start(port); err != nil {
+			log.Fatal(err)
+		}
 	}()
 
 	sig := <-sigChan
