@@ -85,13 +85,33 @@ func GetAllJobs(deps HandlerDeps) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		store := deps.GetStore()
 
-		jobs := store.All()
+		jobs, err := store.All()
+		if err != nil {
+			ctx.JSON(
+				http.StatusInternalServerError,
+				gin.H{"error": err.Error()},
+			)
+			return
+		}
+
+		var filteredJobs []*job.Job
+		q := job.JobStatus(ctx.Query("status"))
+		if job.IsValidJobStatus(q) {
+			filteredJobs = make([]*job.Job, 0, len(jobs))
+			for i := range jobs {
+				if jobs[i].Status == q {
+					filteredJobs = append(filteredJobs, jobs[i])
+				}
+			}
+		} else {
+			filteredJobs = jobs
+		}
 
 		ctx.JSON(
 			http.StatusOK,
 			gin.H{
 				"message": "success",
-				"jobs":    jobs,
+				"jobs":    filteredJobs,
 			},
 		)
 	}
