@@ -2,10 +2,12 @@ package server
 
 import (
 	"example/job-queue/internal/config"
-	"example/job-queue/internal/job"
 	"example/job-queue/internal/logger"
+	"example/job-queue/internal/queue"
 	"example/job-queue/internal/server/handlers"
+	"example/job-queue/internal/store"
 	"fmt"
+	"os"
 
 	"github.com/gin-gonic/gin"
 )
@@ -13,19 +15,24 @@ import (
 type Server struct {
 	Config *config.Config
 	Router *gin.Engine
-	Store  *job.JobStore
-	Queue  *job.JobQueue
+	Store  *store.JobStore
+	Queue  *queue.JobQueue
 }
 
-func NewServer(cfg *config.Config) *Server {
+func NewServer(cfg *config.Config) (*Server, error) {
+	js, err := store.NewJobStore(os.Getenv("DATA_PATH"))
+	if err != nil {
+		return nil, err
+	}
+
 	s := &Server{
 		Config: cfg,
 		Router: gin.Default(),
-		Store:  job.NewJobStore(),
-		Queue:  job.NewJobQueue(cfg.WorkerCount, cfg.QueueBuffer),
+		Store:  js,
+		Queue:  queue.NewJobQueue(cfg.WorkerCount, cfg.QueueBuffer),
 	}
 	s.registerRoutes()
-	return s
+	return s, nil
 }
 
 func (s *Server) registerRoutes() {
@@ -43,6 +50,7 @@ func (s *Server) Start(port string) {
 func (s *Server) Shutdown() {
 	logger.Logger.Info("Stopping job queue workers...")
 	s.Queue.Shutdown()
+	s.Store.Close()
 	logger.Logger.Info("Job queue shutdown complete")
 }
 
@@ -50,10 +58,10 @@ func (s *Server) GetConfig() *config.Config {
 	return s.Config
 }
 
-func (s *Server) GetStore() *job.JobStore {
+func (s *Server) GetStore() *store.JobStore {
 	return s.Store
 }
 
-func (s *Server) GetQueue() *job.JobQueue {
+func (s *Server) GetQueue() *queue.JobQueue {
 	return s.Queue
 }
