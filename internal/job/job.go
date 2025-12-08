@@ -10,7 +10,6 @@ import (
 
 type UUID string
 type JobStatus string
-type JobType string
 
 const (
 	Pending    JobStatus = "pending"
@@ -19,41 +18,33 @@ const (
 	Completed  JobStatus = "completed"
 )
 
-const (
-	Email JobType = "email"
-	Image JobType = "image"
-)
-
 type Job struct {
-	ID           UUID      `json:"id"`
-	Type         JobType   `json:"type"`
-	AttemptsMade uint      `json:"attempts_made"`
-	MaxAttempts  uint      `json:"max_attempts"`
-	Status       JobStatus `json:"status"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
-	LastError    string    `json:"last_error,omitempty"`
+	ID           UUID       `json:"id"`
+	AttemptsMade uint       `json:"attempts_made"`
+	MaxAttempts  uint       `json:"max_attempts"`
+	Payload      [4]float32 `json:"payload"`
+	Result       *string    `json:"result"`
+	Status       JobStatus  `json:"status"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	LastError    string     `json:"last_error,omitempty"`
 }
 
-func NewJobWithMaxAttempts(jobType JobType, maxAttempts uint) *Job {
+func NewJobWithMaxAttempts(payload [4]float32, maxAttempts uint) *Job {
 	now := time.Now()
 	return &Job{
 		ID:           UUID(ksuid.New().String()),
-		Type:         jobType,
 		AttemptsMade: 0,
 		MaxAttempts:  maxAttempts,
+		Payload:      payload,
 		Status:       Pending,
 		UpdatedAt:    now,
 		CreatedAt:    now,
 	}
 }
 
-func NewJob(jobType JobType, cfg *config.Config) *Job {
-	return NewJobWithMaxAttempts(jobType, cfg.MaxAttempts)
-}
-
-func IsValidJobType(jobType JobType) bool {
-	return map[JobType]bool{Email: true, Image: true}[jobType]
+func NewJob(payload [4]float32, cfg *config.Config) *Job {
+	return NewJobWithMaxAttempts(payload, cfg.MaxAttempts)
 }
 
 func IsValidJobStatus(jobStatus JobStatus) bool {
@@ -70,9 +61,10 @@ func (j *Job) MarkProcessing() {
 	j.UpdatedAt = time.Now()
 }
 
-func (j *Job) MarkCompleted() {
+func (j *Job) MarkCompleted(result string) {
 	j.Status = Completed
 	j.LastError = ""
+	j.Result = &result
 	j.UpdatedAt = time.Now()
 }
 
