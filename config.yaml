@@ -1,4 +1,4 @@
 max_attempts: 3
 timeout_seconds: 60
-worker_count: 2
+worker_count: 5
 buffer_size: 10
